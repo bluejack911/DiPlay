@@ -1,0 +1,75 @@
+name: Build and publish SWX157 source-only APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-source-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Reject credential files in public source
+        run: python3 scripts/check_public_tree.py
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-37.0 build-tools;36.0.0 ndk;28.2.13676358
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test, lint and build source-only APK
+        run: ./gradlew :shared:testDebugUnitTest :common:testDebugUnitTest :mobile:lintDebug :mobile:assembleDebug --stacktrace
+
+      - name: Verify APK output
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find mobile/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print)
+          if [[ "${#apks[@]}" -ne 1 ]]; then
+            printf 'Expected exactly one debug APK, found %s\n' "${#apks[@]}" >&2
+            exit 1
+          fi
+          echo "path=${apks[0]}" >> "$GITHUB_OUTPUT"
+          cp "${apks[0]}" DiPlay-SWX157-source-only-debug.apk
+          sha256sum DiPlay-SWX157-source-only-debug.apk | tee DiPlay-SWX157-source-only-debug.apk.sha256
+
+      - name: Publish GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: DiPlay-SWX157-source-only-debug.apk
+          SHA_PATH: DiPlay-SWX157-source-only-debug.apk.sha256
+          TAG_NAME: swx157-source-only-${{ github.run_number }}
+        run: |
+          gh release create "$TAG_NAME" "$APK_PATH" "$SHA_PATH" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "SWX157 source-only APK build ${{ github.run_number }}" \
+            --prerelease \
+            --notes "Automated debug build from commit $GITHUB_SHA.
+
+          IMPORTANT:
+          - Source-only APK; no CarPlay accessory identity/authentication assets are bundled.
+          - This is not a complete standalone CarPlay receiver package.
+          - SWX157 compatibility and real-vehicle operation are NOT verified.
+          - Intended only for installation/launch and platform compatibility investigation.
+          - Package: com.shihab.diplay.hudtest
+          - Build variant: debug; Android debug signing."
