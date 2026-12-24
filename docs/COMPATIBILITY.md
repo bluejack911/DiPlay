@@ -2,6 +2,8 @@
 
 This public preview is an independent receiver, not an Apple-certified CarPlay accessory. The experimental bundled accessory identity is extractable and its future acceptance is not guaranteed.
 
+For the Toyota SWX157 investigation, see the [SWX157 porting baseline](SWX157_PORTING.md). This is a work-in-progress target, not a supported or vehicle-validated configuration.
+
 | Area | Current scope |
 | --- | --- |
 | Head unit | Android 7.0+ (API 24+) APK; in the Android 7.0–8.1 band, wired CarPlay (picture, touch and audio) is confirmed on a 2020 BYD Han EV with DiLink 2.0 and Android 7.1.2 ([#1167](https://github.com/shihabal3amri/DiPlay/issues/1167)), and wireless there is not yet confirmed on a vehicle, and Android 7.x has no local-only hotspot (use the car hotspot, Wi-Fi Direct or Existing Wi-Fi) and refuses an app's request to turn the car hotspot on, so on head units that are not BYD the driver turns it on in the car settings; Android 6.0 and older are unsupported; Wi-Fi Direct has a firmware-dependent legacy Android 7.0–9 path with unverified requested frequency, and modern verified frequency on Android 10+ |
